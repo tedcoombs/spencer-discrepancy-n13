@@ -1,0 +1,5 @@
+f<=5 upper=4034
+1 anchors, 1 block counts: f=6 upper=3974 f=7 upper=4074
+2 anchors, 7 block counts: f=8 upper=4015
+3 anchors, 154 block counts: f=9 upper=3965 f=10 upper=4045
+4 anchors, 11972 block counts: f=11 upper=3992 f=12 upper=4062
