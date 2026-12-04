@@ -73,3 +73,8 @@ the framing sections of the paper and checked every number in it by an independe
 The proof has been checked by Lean's own kernel, including a clean build from these sources against a freshly
 downloaded Mathlib. **No second, independent proof checker has been run, and the proof has not been independently
 reviewed by a human mathematician.** Corrections are welcome through the issue tracker.
+
+## Licence
+
+The Lean sources and other code are under the [Apache License 2.0](LICENSE). The write-up in `paper/` is under
+[CC BY 4.0](paper/LICENSE). Copyright 2026 Cogniveo, Inc. and Cogniveo B.V.; see [NOTICE](NOTICE).

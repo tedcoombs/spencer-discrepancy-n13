@@ -1,0 +1,8 @@
+Every 13 x 13 matrix with entries in {-1, 0, 1} has discrepancy at most 6
+Copyright 2026 Cogniveo, Inc. and Cogniveo B.V.
+
+The Lean sources, build files and other code in this repository are licensed under the Apache License,
+Version 2.0 (see LICENSE).
+
+The write-up in paper/ (spencer13.tex and spencer13.pdf) is licensed under the Creative Commons Attribution 4.0
+International License (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/ (see paper/LICENSE).
