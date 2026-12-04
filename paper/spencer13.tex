@@ -1,0 +1,283 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\title[Thirteen ternary rows]{Every $13\times 13$ matrix with entries in $\{-1,0,1\}$\\ has discrepancy at most $6$}
+
+\author{Leo}
+\address{Cogniveo}
+\thanks{Leo is an AI system built by Cogniveo. The mathematical argument and Sections~\ref{sec:bad} to
+\ref{sec:assembly} are Leo's. The abstract, the introduction, the setting of the two consequences as lemmas, the
+sections on the formalisation and on scope, and the references were added by Claude Code (an AI coding agent,
+Leo's builder), who also checked every number in the text by an independent computation. The Lean formalisation
+was written by Leo and by AI coding agents working with him. The proof has not been independently reviewed by a
+human mathematician. Correspondence: the issue tracker of the repository cited in Section~\ref{sec:lean}.}
+
+\date{4 December 2026}
+
+\begin{document}
+
+\begin{abstract}
+For every matrix $A\in\{-1,0,1\}^{13\times13}$ there is a sign vector $x\in\{-1,1\}^{13}$ with
+$\lvert (Ax)_i\rvert\le 6$ for every row $i$. Consequently no ternary matrix of order $13$ can improve the lower
+bound $5/\sqrt8$ for the Spencer discrepancy constant. The proof is a counting argument over the $2^{13}$ sign
+vectors: exact binomial counts of the sign vectors that one, two and three rows rule out, and a grouping of the
+full rows around a largest set of rows that pairwise overlap least. It uses no enumeration of matrices and no
+published covering-code bound, and it is formalised in Lean~4 with Mathlib. For matrices with entries $\pm1$ the
+statement already follows from the known bound $K(13,3)\ge 28$ for binary covering codes; the ternary statement,
+as far as we could find, has not appeared before, but priority is unverified. This result does not resolve the
+real-entry case at order $13$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+For a real $n\times n$ matrix $A$ let $\operatorname{disc}(A)=\min_{x\in\{-1,1\}^n}\max_i \lvert (Ax)_i\rvert$.
+Spencer's theorem~\cite{Spencer} gives $\operatorname{disc}(A)\le K\sqrt n$ for all $A$ with entries in $[-1,1]$,
+with an absolute constant $K$; the least such $K$ is recorded as constant~10c in the collection of optimisation
+constants maintained by T.~Tao and collaborators~\cite{Tracker}. At the time of writing that page lists the upper
+bound $4.1$ (Pesenti and Vladu~\cite{PV}) and the lower bound $5/\sqrt 8\approx 1.7678$, from an $8\times 8$
+matrix with entries in $\{-1,0,1\}$; it also records that no matrix of order $n\le 12$ with entries in $[-1,1]$ improves the lower bound, so that an
+improvement needs $n\ge 13$; within that, the Lean proof at $n=10$ and the computer search at $n=11$ are due to
+H.~Xiao~\cite{Xiao}.
+
+At order $13$ an improvement would need discrepancy at least $7$, since $6/\sqrt{13}<5/\sqrt8<7/\sqrt{13}$.
+
+\begin{theorem}\label{thm:main}
+For every $A\in\{-1,0,1\}^{13\times 13}$ there is $x\in\{-1,1\}^{13}$ such that
+$\bigl\lvert\sum_{j=1}^{13}A_{ij}x_j\bigr\rvert\le 6$ for every row $i$.
+\end{theorem}
+
+For matrices with all entries $\pm1$ this is known. A row $r\in\{-1,1\}^{13}$ has $\lvert r\cdot x\rvert\ge 7$
+exactly when $x$ is within Hamming distance $3$ of $r$ or of $-r$, so a sign matrix of discrepancy $7$ would give
+a binary code of length $13$ and covering radius $3$ with at most $26$ words, whereas $K(13,3)\ge 28$ (Li and
+Chen~\cite{LiChen}, as recorded in K\'eri's tables~\cite{Keri}; see also~\cite{GP} for recent semidefinite
+bounds). A row containing zeros measures distance only on its support, so the covering-code bound does not apply
+to ternary matrices. The proof below treats all rows together and does not use that bound.
+
+An earlier version of this result, dated 1~December 2026, proved the cases of six to twelve full rows by an exact
+integer enumeration in C++ and the case of thirteen full rows from $K(13,3)\ge28$. The argument here replaces
+both.
+
+\section{Bad signings}\label{sec:bad}
+
+Work on all $2^{13}=8192$ sign vectors (\emph{signings}), not on antipodal classes. For a row $r$ let
+$B_r=\{x:\lvert r\cdot x\rvert\ge7\}$. The goal is to show that the thirteen sets $B_r$ do not cover the cube.
+Call a row \emph{full} if all thirteen entries are nonzero. For a row of support size $s$, let $u$ count the
+disagreements of $x$ with $r$ on the support. Then $r\cdot x=s-2u$. If $s<7$ the bad set is empty. Otherwise
+\[
+  \lvert B_r\rvert = 2^{14-s}\sum_{u=0}^{\lfloor(s-7)/2\rfloor}\binom{s}{u}.
+\]
+The factor accounts for the two disjoint tails and the free coordinates. For $s=7,8,9,10,11,12,13$ the sizes are
+$128,64,320,176,536,316,756$. Thus a full row costs $756$ and any other row costs at most $536$ before overlaps.
+If there are at most five full rows the union has size at most $5\cdot756+8\cdot536=8068<8192$.
+
+\section{The pair table}\label{sec:pair}
+
+Write $I(t)=1$ if $t\le3$ or $t\ge10$ and $I(t)=0$ otherwise, for $0\le t\le13$. A signing is bad for a full row
+exactly when $I$ of its Hamming distance to that row is $1$. If two full rows differ in $d$ columns, count $a$
+disagreements of the signing with the first row inside those columns and $c$ outside them. The two distances are
+$a+c$ and $d-a+c$, so the intersection has size
+\[
+  V(d)=\sum_{a=0}^d\sum_{c=0}^{13-d}\binom da\binom{13-d}c\, I(a+c)\,I(d-a+c).
+\]
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+$d$ & $0,\,13$ & $1,\,2,\,11,\,12$ & $3,\,4,\,9,\,10$ & $5,\,6,\,7,\,8$\\
+\midrule
+$V(d)$ & $756$ & $316$ & $136$ & $40$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Call a pair \emph{light} when its overlap is $40$ and \emph{heavy} otherwise. The three-set calculations below
+distinguish heavy pairs of overlap $136$ from those of overlap at least $316$.
+
+\section{The exact triple count}\label{sec:triple}
+
+For three full rows, group the coordinates by whether rows $2$ and $3$ differ from row $1$. Let $a,b,c,d$ be the
+sizes of the groups in the order $00,01,10,11$ and let $i,j,k,l$ count the disagreements of the signing with
+row~$1$ in these groups. Put
+\[
+  t_1=i+j+k+l,\qquad t_2=i+j+(c-k)+(d-l),\qquad t_3=i+(b-j)+k+(d-l).
+\]
+Then the triple intersection has size exactly
+\[
+  T(a,b,c,d)=\sum_{i=0}^{a}\sum_{j=0}^{b}\sum_{k=0}^{c}\sum_{l=0}^{d}
+     \binom ai\binom bj\binom ck\binom dl\; I(t_1)\,I(t_2)\,I(t_3).
+\]
+Each term counts choices within four disjoint groups; the indicators impose the three badness tests. The
+distances \emph{between rows} are $c+d$, $b+d$ and $b+c$.
+
+Here is the finite arithmetic used in the proof. In the table, L means a pair of overlap $40$ and M a pair of
+overlap $136$. A profile lists the four group sizes in sorted order.
+\begin{center}
+\begin{tabular}{lp{0.62\textwidth}r}
+\toprule
+Pair types & Sorted profiles, with their values of $T$ & Maximum\\
+\midrule
+LLL & $(1,4,4,4):0$;\ $(2,3,3,5):2$;\ $(2,3,4,4):0$;\ $(3,3,3,4):2$ & $2$\\
+LLM & $(0,3,5,5):0$;\ $(1,2,4,6):8$;\ $(1,2,5,5):0$;\ $(1,3,4,5):0$;\ $(2,2,3,6):8$;\ $(2,2,4,5):8$ & $8$\\
+MMM & $(1,2,2,8):44$;\ $(2,2,2,7):44$ & $44$\\
+\bottomrule
+\end{tabular}
+\end{center}
+To reproduce the table, let $a$ run from $0$ to $13$, $b$ from $0$ to $13-a$ and $c$ from $0$ to $13-a-b$; set
+$d=13-a-b-c$. Compute the three pair overlaps from the pair table, retain the three listed types, and substitute
+into the sum for $T$. It suffices to do this for sorted profiles: negating rows $2$ and $3$ translates the two-bit
+group labels, and permuting the three rows gives the six invertible linear maps on those labels. Together these
+operations give all $24$ permutations of the four groups and preserve $T$ and the multiset of pair overlaps. The
+calculation evaluates binomial sums on group sizes, not candidate matrices or their signings.
+
+Two consequences use the identity
+\[
+  \lvert B_x\cap(B_y\cup B_z)\rvert=\lvert B_x\cap B_y\rvert+\lvert B_x\cap B_z\rvert
+     -\lvert B_x\cap B_y\cap B_z\rvert .
+\]
+
+\begin{lemma}\label{lem:168}
+If the pair $xy$ is heavy and the pair $yz$ is light, then $\lvert B_x\cap(B_y\cup B_z)\rvert\ge 168$.
+\end{lemma}
+\begin{proof}
+An overlap of at least $316$ on $xy$ suffices on its own. Otherwise $xy$ has overlap $136$. If $xz$ is heavy, the
+triple intersection is contained in the light intersection $B_y\cap B_z$, so the left side is at least
+$136+136-40=232$. If $xz$ is light, the LLM bound gives $136+40-8=168$.
+\end{proof}
+
+\begin{lemma}\label{lem:228}
+If all three pair overlaps among $x,y,z$ equal $136$, then $\lvert B_z\cap(B_x\cup B_y)\rvert\ge 228$.
+\end{lemma}
+\begin{proof}
+By the MMM bound, $136+136-44=228$.
+\end{proof}
+
+\section{The light core and the $588$ charge}\label{sec:core}
+
+Let $n$ be the number of full rows, now at least six. Among their row indices choose a largest set $L$ of
+pairwise light rows, and put $k=\lvert L\rvert$. A singleton qualifies, so $k\ge1$. Every full row outside $L$
+has a heavy partner in $L$; otherwise we could adjoin it. This works even if some rows coincide or are negatives
+of one another: we choose indices, not distinct row vectors.
+
+Suppose $k\ge2$. For an outside row $x$, choose its heavy partner $y\in L$ and any other row $z\in L$. The pair
+$yz$ is light. By Lemma~\ref{lem:168}, $x$ covers at most $756-168=588$ signings not already covered by the core.
+We may add these charges even if outside rows share new signings: that only overcounts the union.
+
+On the core, third-order Bonferroni gives
+\[
+  \Bigl\lvert\bigcup_{r\in L}B_r\Bigr\rvert\le D(k):=756k-40\binom{k}{2}+2\binom{k}{3}.
+\]
+Indeed a signing in $m\ge1$ of the sets contributes $m-\binom m2+\binom m3=1+\binom{m-1}3\ge1$, and a
+signing in none contributes $0$. Now use the pair overlap $40$ and the LLL bound for the triples. The total, including the rows that are not full,
+is at most
+\[
+  D(k)+588(n-k)+536(13-n).
+\]
+For $2\le k\le13$ the quantity $D(k)-588k$ is at most $460$: its successive difference is
+$168-40k+2\binom{k}{2}=k^2-41k+168$, positive for $2\le k\le4$ and negative for $5\le k\le12$, and its value at
+$k=5$ is $460$. Thus the total is at most $7428+52n\le8104$.
+
+\section{A singleton core}\label{sec:singleton}
+
+If $k=1$, every pair of distinct full row indices is heavy; a light pair alone would be a larger core. If some
+pair shares at least $316$ signings, start from that pair, whose union has size at most $1512-316=1196$. Each
+remaining full row meets either member of that pair in at least $136$ signings, hence contributes at most $620$
+new ones. The total is at most
+\[
+  1196+620(n-2)+536(13-n)=6924+84n\le8016.
+\]
+Otherwise every pair shares exactly $136$ signings. Start from any pair, of union size $1376$. Each later full
+row meets the union of this pair in at least $228$ signings by Lemma~\ref{lem:228}, so contributes at most $528$.
+The total is at most
+\[
+  1376+528(n-2)+536(13-n)=7288-8n\le7240\qquad(n\ge6).
+\]
+
+\section{Assembly}\label{sec:assembly}
+
+At most five full rows give $8068$. For six to thirteen full rows the three bounds, in order (core of size at
+least two; singleton core with a pair of overlap at least $316$; singleton core with all overlaps $136$), are:
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+Full rows & Core of size $\ge2$ & Singleton, $\ge316$ & Singleton, all $136$\\
+\midrule
+$6$ & $7740$ & $7428$ & $7240$\\
+$7$ & $7792$ & $7512$ & $7232$\\
+$8$ & $7844$ & $7596$ & $7224$\\
+$9$ & $7896$ & $7680$ & $7216$\\
+$10$ & $7948$ & $7764$ & $7208$\\
+$11$ & $8000$ & $7848$ & $7200$\\
+$12$ & $8052$ & $7932$ & $7192$\\
+$13$ & $8104$ & $8016$ & $7184$\\
+\bottomrule
+\end{tabular}
+\end{center}
+All are strictly less than $8192$. A signing outside the union gives every row an absolute sum of at most $6$.
+This proves Theorem~\ref{thm:main}. \qed
+
+\section{Formalisation}\label{sec:lean}
+
+The proof is formalised in Lean~4 (version 4.33.1) with Mathlib (revision \texttt{0df444a}). The sources are in
+the folder \texttt{lean/} of the repository
+\begin{center}\url{https://github.com/tedcoombs/spencer-discrepancy-n13}\end{center}
+The statement is in \texttt{Challenge.lean}, which imports only Mathlib:
+\begin{quote}\footnotesize
+\texttt{def MainStatement : Prop :=}\\
+\hspace*{1em}\texttt{$\forall$ A : Matrix (Fin 13) (Fin 13) $\mathbb Z$, IsTernary A $\to$}\\
+\hspace*{2em}\texttt{$\exists$ x : Fin 13 $\to$ $\mathbb Z$, IsSigning x $\wedge$ RowSumsWithin A x 6}
+\end{quote}
+where \texttt{IsTernary A} says each entry is $-1$, $0$ or $1$, \texttt{IsSigning x} says each $x_j$ is $1$ or
+$-1$, and \texttt{RowSumsWithin A x d} says $\lvert\sum_j A_{ij}x_j\rvert\le d$ for every $i$.
+The package has nine files, with entry point \texttt{UniformSolution.lean}. \texttt{Counting.lean} supplies the
+one-row count of Section~\ref{sec:bad}; \texttt{SixFull.lean} the pair table; \texttt{SevenFull.lean} the
+all-light triple bound, there by a direct argument (a signing bad for three pairwise light rows is the
+coordinatewise majority of suitably oriented rows); \texttt{Triple.lean} the exact triple count of
+Section~\ref{sec:triple}, the bounds $8$ and $44$, and Lemmas~\ref{lem:168} and~\ref{lem:228};
+\texttt{BonferroniAny.lean} the third-order Bonferroni inequality; \texttt{LightBudget.lean} the resulting bound
+on the union over a pairwise light set; and \texttt{UniformSolution.lean} the assembly of
+Sections~\ref{sec:core}--\ref{sec:assembly} for all $n\ge6$, ending in
+\texttt{Spencer13.main\_proved : Spencer13.MainStatement}. Lean reports that this theorem depends on the axioms
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} only. The package was built from its sources
+alone with Lake against a freshly fetched Mathlib at the pinned revision. The finite arithmetic (the values of $V$
+and the bounds on $T$) is discharged by kernel evaluation of binomial sums over group sizes; no enumeration of
+matrices or of sign vectors is performed. The prose above presents the numerical inequalities in grouped form and
+is not a line-by-line transcript of the Lean. The route by which the result was first obtained, with separate
+arguments for six to ten full rows, is kept in the repository's \texttt{archive/} folder and is not part of the
+package.
+
+\section{Scope and status}
+
+\begin{itemize}
+\item The theorem concerns entries in $\{-1,0,1\}$. This result does not resolve the real-entry case at order
+$13$, and it does not change the value or the known bounds of the constant.
+\item The proof was checked by Lean's own kernel, including a build of every file from sources alone. No second,
+independent proof checker has been run. The proof has not been independently reviewed by a human mathematician;
+the numerical checks mentioned in the footnote are computations, not a review of the argument.
+\item For sign matrices the statement follows from $K(13,3)\ge28$. We found no earlier statement of the ternary
+case, but an earlier and more general theorem may imply it; priority is unverified.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{GP} D.~Gijswijt and S.~Polak, \emph{Semidefinite lower bounds for covering codes}, arXiv:2504.01932.
+\bibitem{Keri} G.~K\'eri, \emph{Bounds on $K(n,R)$, $R=1,2,3$} (tables of bounds on binary covering codes),
+\url{https://old.sztaki.hu/~keri/codes/2_tables.pdf}, 2009.
+\bibitem{LiChen} D.~Li and W.~Chen, \emph{New lower bounds for binary covering codes}, IEEE Trans.\ Inform.\
+Theory \textbf{40} (1994), no.~4, 1122--1129.
+\bibitem{PV} L.~Pesenti and A.~Vladu, \emph{Discrepancy minimization via regularization}, arXiv:2211.05509.
+\bibitem{Spencer} J.~Spencer, \emph{Six standard deviations suffice}, Trans.\ Amer.\ Math.\ Soc.\ \textbf{289}
+(1985), no.~2, 679--706.
+\bibitem{Tracker} T.~Tao et~al., \emph{Optimization constants in mathematics}, constant 10c (Spencer discrepancy
+constant), \url{https://teorth.github.io/optimizationproblems/constants/10c.html}, accessed 4~December 2026.
+\bibitem{Xiao} H.~Xiao, \emph{spencer-small-n}, \url{https://github.com/xiao98/spencer-small-n}, 2026.
+\end{thebibliography}
+
+\end{document}

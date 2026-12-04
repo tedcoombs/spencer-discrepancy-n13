@@ -1,0 +1,9 @@
+✔ [8712/8715] Built LightBudget (4.9s)
+✔ [8713/8715] Built Triple (11s)
+ℹ [8714/8715] Built UniformSolution (5.8s)
+info: UniformSolution.lean:211:0: 'Spencer13.main_proved' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completed successfully (8715 jobs).
+== build exit 0
+'Spencer13.main_proved' depends on axioms: [propext, Classical.choice, Quot.sound]
+Spencer13.main_proved : Spencer13.MainStatement
+== check exit 0
